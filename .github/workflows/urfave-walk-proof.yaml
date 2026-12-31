@@ -1,0 +1,19 @@
+name: Proof urfave walk
+
+on:
+  push:
+    branches:
+      - proof/urfave-walk-1
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - run: go test -run '^TestUrfaveWalkProbe' -count=1 -v .
