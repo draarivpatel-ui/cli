@@ -17,3 +17,21 @@ jobs:
         with:
           go-version: stable
       - run: go test -run '^TestUrfaveWalkProbe' -count=1 -v .
+      - name: Install fish and zsh
+        run: sudo apt-get update && sudo apt-get install -y fish zsh
+      - name: Build the completion app
+        run: |
+          mkdir -p "$RUNNER_TEMP/walk-bin"
+          go build -o "$RUNNER_TEMP/walk-bin/myapp" ./testdata/urfave-walk-completion-app
+          "$RUNNER_TEMP/walk-bin/myapp" completion fish > "$RUNNER_TEMP/myapp.fish"
+          "$RUNNER_TEMP/walk-bin/myapp" completion zsh > "$RUNNER_TEMP/myapp.zsh"
+          echo "$RUNNER_TEMP/walk-bin" >> "$GITHUB_PATH"
+      - name: Read fish completions
+        run: |
+          cat > "$RUNNER_TEMP/driver.fish" <<'EOF'
+          source $argv[1]
+          complete -C"myapp db"
+          complete -C"myapp sync "
+          EOF
+          fish "$RUNNER_TEMP/driver.fish" "$RUNNER_TEMP/myapp.fish"
+      - run: go test -run '^(TestCompletionZsh|TestCompletionPowershell)$' -count=1 -v .
