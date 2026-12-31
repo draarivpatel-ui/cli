@@ -25,10 +25,11 @@ jobs:
       - run: make test
       - run: make check-binary-size
       - run: make generate diffcheck v3diff
+      - name: Set the documentation tool path
+        run: echo "$PWD/.local/bin" >> "$GITHUB_PATH"
       - name: Check the documentation examples
         run: |
           make ensure-gfmrun
-          echo "$PWD/.local/bin" >> "$GITHUB_PATH"
           make gfmrun FLAGS='--walk docs/v3/'
           make diffcheck
       - name: Lint with golangci-lint
