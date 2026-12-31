@@ -42,8 +42,10 @@ jobs:
         run: |
           git config user.name draarivpatel-ui
           git config user.email 287273626+draarivpatel-ui@users.noreply.github.com
+          repair=$(git rev-parse HEAD)
+          git fetch origin 30f0e0f6682c645fe563cd284a302bb62642b200
           git checkout -b urfave-walk-bundle 30f0e0f6682c645fe563cd284a302bb62642b200
-          git checkout proof/urfave-walk-1 -- autocomplete/fish_autocomplete completion_scripts_test.go
+          git checkout "$repair" -- autocomplete/fish_autocomplete completion_scripts_test.go
           git commit -m 'Fix fish escaped colon completions'
           git bundle create "$RUNNER_TEMP/urfave-walk.bundle" 30f0e0f6682c645fe563cd284a302bb62642b200..HEAD
           base64 -w0 "$RUNNER_TEMP/urfave-walk.bundle"
