@@ -9,29 +9,40 @@ permissions:
   contents: read
 
 jobs:
-  probe:
+  check:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
           go-version: stable
-      - run: go test -run '^TestUrfaveWalkProbe' -count=1 -v .
       - name: Install fish and zsh
         run: sudo apt-get update && sudo apt-get install -y fish zsh
-      - name: Build the completion app
+      - run: make ensure-goimports lint
+      - run: make vet
+      - run: make test GFLAGS='--tags urfave_cli_no_template'
+      - run: make test GFLAGS='--tags urfave_cli_no_completion'
+      - run: make test
+      - run: make check-binary-size
+      - run: make generate diffcheck v3diff
+      - name: Check the documentation examples
         run: |
-          mkdir -p "$RUNNER_TEMP/walk-bin"
-          go build -o "$RUNNER_TEMP/walk-bin/myapp" ./testdata/urfave-walk-completion-app
-          "$RUNNER_TEMP/walk-bin/myapp" completion fish > "$RUNNER_TEMP/myapp.fish"
-          "$RUNNER_TEMP/walk-bin/myapp" completion zsh > "$RUNNER_TEMP/myapp.zsh"
-          echo "$RUNNER_TEMP/walk-bin" >> "$GITHUB_PATH"
-      - name: Read fish completions
+          make ensure-gfmrun
+          echo "$PWD/.local/bin" >> "$GITHUB_PATH"
+          make gfmrun FLAGS='--walk docs/v3/'
+          make diffcheck
+      - name: Lint with golangci-lint
+        uses: golangci/golangci-lint-action@v9
+        with:
+          version: latest
+      - run: golangci-lint run --build-tags urfave_cli_no_template
+      - run: golangci-lint run --build-tags urfave_cli_no_completion
+      - name: Bundle the repair
         run: |
-          cat > "$RUNNER_TEMP/driver.fish" <<'EOF'
-          source $argv[1]
-          complete -C"myapp db"
-          complete -C"myapp sync "
-          EOF
-          fish "$RUNNER_TEMP/driver.fish" "$RUNNER_TEMP/myapp.fish"
-      - run: go test -run '^(TestCompletionFishScript|TestCompletionZsh|TestCompletionPowershell)$' -count=1 -v .
+          git config user.name draarivpatel-ui
+          git config user.email 287273626+draarivpatel-ui@users.noreply.github.com
+          git checkout -b urfave-walk-bundle 30f0e0f6682c645fe563cd284a302bb62642b200
+          git checkout proof/urfave-walk-1 -- autocomplete/fish_autocomplete completion_scripts_test.go
+          git commit -m 'Fix fish escaped colon completions'
+          git bundle create "$RUNNER_TEMP/urfave-walk.bundle" 30f0e0f6682c645fe563cd284a302bb62642b200..HEAD
+          base64 -w0 "$RUNNER_TEMP/urfave-walk.bundle"
