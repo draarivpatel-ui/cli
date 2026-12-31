@@ -34,4 +34,4 @@ jobs:
           complete -C"myapp sync "
           EOF
           fish "$RUNNER_TEMP/driver.fish" "$RUNNER_TEMP/myapp.fish"
-      - run: go test -run '^(TestCompletionZsh|TestCompletionPowershell)$' -count=1 -v .
+      - run: go test -run '^(TestCompletionFishScript|TestCompletionZsh|TestCompletionPowershell)$' -count=1 -v .
